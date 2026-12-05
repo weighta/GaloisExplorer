@@ -2,14 +2,17 @@
  * subsystem, the frame loop (app_frame in app_core.c) and a clean shutdown in reverse order. Owner: app-core.
  *
  *   mgfe.exe [--text "..."] [--enc auto|ascii|utf8|utf16|numbers|hex|...] [--n len|2..16] [--map direct|spread|pack|auto]
- *            [--rule inv|strict|frob|invfrob] [--numfmt dec|hex|poly] [--layout clusters|wheel] [--fullscreen]
- *            [--width W --height H]
+ *            [--rule inv|strict|frob|invfrob] [--letters mod26|a1|runes] [--numfmt dec|hex|poly]
+ *            [--layout clusters|wheel] [--fullscreen] [--width W --height H]
  *   mgfe.exe --hidden --script "<commands>" [--width W --height H] [--audio]       (docs/APP.md section 4)
  *
  * --hidden    offscreen: the window is never shown (default size 1920x1080), no audio unless --audio
  * --script    ';'-separated commands, or @file (app_script.c); stdout/stderr go to the console that started us
  * --text/--enc/--n/--map/--rule preset the title screen (the string is exploded with Enter / Explode); the defaults are
- *             enc auto (numbers for digits and separators, else UTF-8 bytes), n len (the row length), map direct.
+ *             enc auto (numbers for digits and separators, else UTF-8 bytes), n len (the row length), map direct,
+ *             rule inv.
+ * --letters   how stream values become letters (SPEC 7.1): mod26 (default), a1 (= mod26-a1: 0 is '.', 1 is A),
+ *             runes (= runes29: value mod 29 as a Gematria Primus rune, written in Latin letters).
  * --numfmt    the number format of every math value: dec (default), hex, poly (Settings and the Planet tab switch it).
  * --layout    the galaxy layout of the universe: clusters (default) or wheel (SPEC 10; L switches it at run time).
  * Options also accept --name=value. Exit code: 0 normally (and after a script 'quit'), 1 when start-up failed,
@@ -87,8 +90,10 @@ static void usage(const char *msg)
              "%s%s"
              "usage: mgfe.exe [--text \"...\"] [--enc auto|ascii|utf8|utf16|numbers|hex|a1z26|a0z25|pythagorean|chaldean|runes]\n"
              "                [--n len|2..16] [--map direct|spread|pack|auto] [--rule inv|strict|frob|invfrob]\n"
-             "                [--numfmt dec|hex|poly] [--layout clusters|wheel] [--fullscreen] [--width W --height H]\n"
-             "                (defaults: --enc auto, --n len, --map direct, --numfmt dec)\n"
+             "                [--letters mod26|a1|runes] [--numfmt dec|hex|poly] [--layout clusters|wheel]\n"
+             "                [--fullscreen] [--width W --height H]\n"
+             "                (defaults: --enc auto, --n len, --map direct, --rule inv, --letters mod26, --numfmt dec,\n"
+             "                 --layout clusters)\n"
              "       mgfe.exe --hidden --script \"text E8 B5 FC C2;enc hex;explode;frames 120;shot u.png;quit\"\n"
              "                (--script @file reads the commands from a file; --audio plays music in hidden mode)\n",
              msg ? msg : "", msg ? "\n\n" : "");

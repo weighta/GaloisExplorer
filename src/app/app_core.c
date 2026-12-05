@@ -634,7 +634,9 @@ static bool free_view_offset(const app *A, double *ox, double *oy, double *zoom)
     *ox = *oy = 0.0;
     if (zoom) *zoom = 1.0;
     if (!A->ui || A->width <= 0 || A->height <= 0) return false;
-    pn_layout_get(A, &L);
+    /* the revealed layout: a solar system opened during the explosion reveal is framed for the places the side panels
+       slide to (the flight's distance is fixed when it starts), as the seed panel's rectangle is its resting one */
+    pn_layout_revealed(A, &L);
     pn_free_view(A, &L, &fx0, &fx1);
     y0 = L.top;
     if (pn_seed_rect(r, &lv) && r[2] > 0.0f) {
@@ -2862,7 +2864,12 @@ void app_revert_row(app *A)
 
 void app_focus_row(app *A)
 {
-    if (A && A->ui && A->mode == APP_EXPLORE) ui_focus_request(A->ui, "row");
+    if (!A || !A->ui || A->mode != APP_EXPLORE) return;
+    /* asked for the row during the explosion reveal: end the reveal, so the panels (the row field among them) are in
+       place at once - the seed panel is still above the window for the first 0.8 s, and typing (with its 0.7 s
+       auto-apply) went into a field nobody could see. explode_time only drives the reveal (pn_reveal). */
+    if (pn_reveal(A) < 1.0f) A->explode_time = A->time - 1.5;
+    ui_focus_request(A->ui, "row");
 }
 
 void app_set_number_format(app *A, int fmt)

@@ -376,7 +376,9 @@ research; press Enter.
 
 Script mode drives the app from a list of commands, for verification, screenshots and reproducible tours.
 Commands are separated by `;` or new lines, lines starting with `#` are comments, and double quotes keep a `;`
-inside an argument. A script file (`--script @file`) is read as UTF-8, with or without a byte order mark. One
+inside an argument. A quoted argument ends at the end of its line: an unclosed quote is reported on standard error
+and its command (up to the next `;` after the quote, or the end of the line) is skipped and counted as an error; the
+commands after it still run. A script file (`--script @file`) is read as UTF-8, with or without a byte order mark. One
 command runs per frame; `wait`, `frames`, `sleep`, `type` and `layout` span frames. In hidden runs the clock advances
 exactly 1/60 s per frame, so animations, flights and screenshots are reproducible. Every command is echoed to standard
 output (with the app's own messages and insights); errors go to standard error and the script continues. When the app
@@ -1328,9 +1330,6 @@ controls, the visual style, script mode and the performance budgets.
   volume 0: unplugging a real device, sleep and resume, and the fade-in by ear were not tested.
 - A toast issued in the galaxy, solar system or planet view (for example the layout toast) slides in behind the
   inspector for its first frames.
-- For about the first second after an explosion, before the other panels fade in, the seed panel is drawn at the very
-  top-left corner of the window (its left edge cut off for the first frames), and it jumps to its place right of the
-  galaxy list when the left panel and the top bar appear.
 - The camera frames a solar system in the free part of the view when it is opened or re-framed, not after a panel is
   toggled; at 1280 x 720 a tall seed panel (an 11 x 11 row takes about 380 px) can still cover part of the view until
   you fold it with the chevron.

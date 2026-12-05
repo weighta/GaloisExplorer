@@ -5,7 +5,9 @@
  *                                                  without a byte order mark)
  *
  * Commands are separated by ';' or new lines; a line starting with '#' is a comment; double quotes keep ';' inside
- * an argument (text "a;b"). One command runs per frame, after ui_end_frame (so 'shot' saves the frame just drawn:
+ * an argument (text "a;b") but end at the end of their line (an unclosed quote is reported and its command - up to
+ * the next ';' after the quote, or the end of the line - skipped; the commands after it still run).
+ * One command runs per frame, after ui_end_frame (so 'shot' saves the frame just drawn:
  * scene + UI); 'wait' and 'frames' span frames. Errors go to stderr and the script continues; every command is
  * echoed to stdout. A script that ends with 'quit' exits with code 0; a hidden run whose script ends without
  * 'quit' exits with code 3 (it could never be closed otherwise).
@@ -328,13 +330,30 @@ int app_script_create(app *A, const char *text)
                 continue;
             }
         }
-        while (*p && (q || (*p != ';' && *p != '\n'))) {
-            if (*p == '"') q = !q;
+        /* a quote keeps ';' inside an argument but never a line break: a command ends at the end of its line */
+        char *qopen = NULL;                                    /* the quote that is open, if any */
+        while (*p && *p != '\n' && (q || *p != ';')) {
+            if (*p == '"') { q = !q; qopen = q ? p : NULL; }
             p++;
+        }
+        if (q) {
+            /* an opening quote with no closing quote on its line: only that command is skipped - it ends at the first
+               ';' after the quote (or at the end of the line) and the scan goes on after it, so in a one-line --script
+               the later commands, quit included, still run. (It used to run on into the next lines and swallow them:
+               'text "h' put the following commands and their line breaks in the row.) */
+            char *semi = qopen;
+            while (semi < p && *semi != ';') semi++;
+            if (semi < p) p = semi;
         }
         if (*p) *p++ = '\0';
         char *c = trim(start);
         if (!*c || *c == '#') continue;
+        if (q) {
+            fprintf(stderr, "[script] unclosed double quote (a quoted argument ends at its line or the next ';'); skipped: %s\n", c);
+            fflush(stderr);
+            S->errors++;                                       /* counted in "finished: N commands, E errors" */
+            continue;
+        }
         char *verb = c;
         while (*c && !isspace((unsigned char)*c)) {
             *c = (char)tolower((unsigned char)*c);

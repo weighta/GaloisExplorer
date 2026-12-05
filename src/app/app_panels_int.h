@@ -148,10 +148,11 @@ extern int pn_help_tab;                                /* Help: 0 controls, 1 co
 /* the free view between the side panels: [*x0, *x1) (the left panel's right edge + margin .. the inspector - margin) */
 void pn_free_view(const app *A, const pn_layout *L, float *x0, float *x1);
 /* the row editor and the seed disclosure at the top left of the free view, every level after the explosion; out = its
-   rectangle {x, y, w, h} (w = 0 when not drawn) for the toast area below it */
+   RESTING rectangle {x, y, w, h} (w = 0 when not drawn) for the toast area below it: during the explosion reveal the
+   panel is drawn above that place, sliding in, so do not hit-test or draw beside it with this rectangle */
 void pn_seed_panel(app *A, const pn_layout *L, float out[4]);
-/* the seed panel's rectangle {x, y, w, h} in the last frame it was drawn and the view level it was drawn at (app_core
-   frames a solar system in the part of the free view below it); false when it was not drawn */
+/* the seed panel's RESTING rectangle {x, y, w, h} (as out above) in the last frame it was drawn and the view level it
+   was drawn at (app_core frames a solar system in the part of the free view below it); false when it was not drawn */
 bool pn_seed_rect(float out[4], int *level);
 /* the title screen's seed preview: the circulant of the draft in a w-wide box at (x, y), at most max_rows rows (rows
    0..max_rows-2, a dim (vertical dots), the last row) and, in letter mode, the legend under it; returns the height
@@ -175,5 +176,8 @@ const char *pn_pl(uint64_t v, const char *one, const char *many);   /* "planet" 
 void pn_solar_name(const galaxy *g, const solar *s, char *buf, size_t n);
 /* explosion reveal: 0 while the universe appears, rising to 1 (the HUD and panels fade in, APP.md 1.2) */
 float pn_reveal(const app *A);
+/* pn_layout_get as it is once the explosion reveal has ended (side panels and top bar in place): for layout that must
+   not follow the slide (the seed panel's place, the framing of a solar system opened during the reveal) */
+void pn_layout_revealed(const app *A, pn_layout *L);
 
 #endif

@@ -719,7 +719,14 @@ void pn_seed_panel(app *A, const pn_layout *L, float out[4])
     Pb = invalid ? applied_row_info(A) : P;                    /* the row the body describes */
     bdraft = draft && !invalid;                                /* the body shows the draft */
     empty = U->n_visible == 0 && !bdraft;
-    pn_free_view(A, L, &fx0, &fx1);
+    {
+        /* the place of the revealed layout: during the explosion reveal the side panels slide in from outside the
+           window, and a panel placed beside the sliding galaxy list sat at the window's left edge, cut off, for the
+           first second (the panel slides down from above with the top bar instead, see the geometry below) */
+        pn_layout LR;
+        pn_layout_revealed(A, &LR);
+        pn_free_view(A, &LR, &fx0, &fx1);
+    }
     sy = roundf(6.0f * g_s);
     lh_ui = ui_font_height(ui, UI_FONT_UI);
     lh_s = ui_font_height(ui, UI_FONT_SMALL);
@@ -822,7 +829,7 @@ void pn_seed_panel(app *A, const pn_layout *L, float out[4])
 
     /* ---- geometry: the width (a wide grid widens the panel, never beyond the free view) ---- */
     x = fx0;
-    y = L->top + L->hud_dy;
+    y = L->top;                                                 /* the revealed place: the height rules use it */
     {
         float body_w = 0.0f;
         if (show_grid && C->valid) {
@@ -1000,10 +1007,20 @@ void pn_seed_panel(app *A, const pn_layout *L, float out[4])
     if (open && total > H_max) scroll = true;                  /* (5) the body scrolls */
     {
         const float h = scroll ? maxf_(H_max, 2.0f * L->pad + H.head) : total;
+        const float y_rest = y;     /* the resting place: what the layout consumers get (solar framing, toast area) */
+        {
+            /* explosion reveal (APP.md 1.2): above the window until the top bar is on screen, then down into place
+               behind the bar (panels_hud draws the bar after this panel). Its slide starts at reveal 0.2: it travels
+               y + h + m (300-450 px) where the bar travels about 70 px, so on the bar's timing it showed 5 frames early */
+            float rs = (pn_reveal(A) - 0.2f) / 0.8f;
+            rs = rs < 0.0f ? 0.0f : rs > 1.0f ? 1.0f : rs;
+            rs = rs * rs * (3.0f - 2.0f * rs);
+            if (rs < 1.0f) y -= (1.0f - rs) * (y + h + L->m);
+        }
         if (!ui_panel_begin(ui, "##seed", &x, &y, w, h, NULL, UI_PANEL_NO_TITLE | (scroll ? UI_PANEL_SCROLL : 0u), NULL)) return;
-        if (out) { out[0] = x; out[1] = y; out[2] = w; out[3] = h; }
+        if (out) { out[0] = x; out[1] = y_rest; out[2] = w; out[3] = h; }
         SEEDR.r[0] = x;
-        SEEDR.r[1] = y;
+        SEEDR.r[1] = y_rest;
         SEEDR.r[2] = w;
         SEEDR.r[3] = h;
         SEEDR.level = (int)A->level;

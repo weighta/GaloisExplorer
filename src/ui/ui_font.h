@@ -9,7 +9,7 @@
 #include "ui.h"
 
 /* Internal fonts that follow the public UI_FONT_* ids. */
-enum { UI_FONT_BIG = UI_FONT_COUNT,   /* Segoe UI Semilight ~26 px: UI_INPUT_BIG text fields */
+enum { UI_FONT_BIG = UI_FONT_COUNT,   /* Consolas 24 px (the console theme, font_gdi.c FACES): UI_INPUT_BIG text fields */
        UI_FONT_TOTAL };
 
 typedef struct {

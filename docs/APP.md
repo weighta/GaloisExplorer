@@ -167,7 +167,10 @@ style and the performance budgets. Module interfaces: `src/platform/platform.h`,
 
 `mgfe.exe --hidden --script "<commands>"` runs without showing the window and executes `;`-separated commands
 (or one per line with `--script @file`, UTF-8 with or without a byte order mark; `#` starts a comment line), one per
-frame unless they wait. A hidden run whose script ends without `quit` exits with code 3.
+frame unless they wait. Double quotes keep a `;` inside an argument (`text "a;b"`) but end at the end of their line:
+an unclosed quote is reported on standard error and its command (up to the next `;` after the quote, or the end of
+the line) is skipped and counted as an error; the commands after it still run. A hidden run whose script ends
+without `quit` exits with code 3.
 
 | Command | Meaning |
 |---|---|
@@ -210,10 +213,10 @@ audio thread retries every 2 s and the music fades in when one is connected (the
 
 Example: `mgfe.exe --hidden --script "text E8 B5 FC C2;enc hex;explode;frames 90;shot u.png;galaxy GF(2^8);wait;frames 60;shot g.png;solar 0x11B;wait;frames 90;shot s.png;planet 46;frames 60;shot p.png;quit"`
 
-Command line without a script: `mgfe.exe [--text "..."] [--enc auto|hex|...] [--n len|2..16] [--map direct|spread|pack|auto]
-[--rule inv|...] [--numfmt dec|hex|poly] [--layout clusters|wheel] [--fullscreen] [--width W --height H]`
-(defaults: `--enc auto`, `--n len`, `--map direct`, `--numfmt dec`; `--layout` sets the galaxy layout of the universe,
-clusters is the default).
+Command line without a script: `mgfe.exe [--text "..."] [--enc auto|ascii|utf8|utf16|numbers|hex|...] [--n len|2..16]
+[--map direct|spread|pack|auto] [--rule inv|strict|frob|invfrob] [--letters mod26|a1|runes] [--numfmt dec|hex|poly]
+[--layout clusters|wheel] [--fullscreen] [--width W --height H]` (defaults: `--enc auto`, `--n len`, `--map direct`,
+`--rule inv`, `--letters mod26`, `--numfmt dec`, `--layout clusters`; `mgfe.exe --help` prints the same list).
 
 ## 5. Performance budgets (RTX 3090 class GPU, 1920×1080)
 

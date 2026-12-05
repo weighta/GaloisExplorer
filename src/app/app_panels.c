@@ -55,6 +55,14 @@ void pn_layout_get(const app *A, pn_layout *L)
     }
 }
 
+void pn_layout_revealed(const app *A, pn_layout *L)
+{
+    pn_layout_get(A, L);
+    L->left_x = L->m;                                     /* the places the explosion reveal slides the panels to */
+    L->insp_x = L->W - L->m - L->insp_w;
+    L->hud_dy = 0.0f;
+}
+
 float pn_reveal(const app *A)
 {
     double t;
@@ -1457,20 +1465,24 @@ void panels_hud(app *A)
     pn_layout L;
     if (A->mode != APP_EXPLORE || !A->have_universe || !A->ui) return;
     pn_layout_get(A, &L);
-    hud_breadcrumb(A, &L);
-    hud_toggles(A, &L);
     {
-        /* the seed panel (row editor + seed disclosure) at the top left of the free view, every level (design B4) */
+        /* the seed panel (row editor + seed disclosure) at the top left of the free view, every level (design B4). It is
+           drawn before the top bar: while it slides in after an explosion it passes behind the breadcrumb and the
+           toggles instead of over them (at 1280x720 its path crosses the toggles) */
         float seed[4];
         pn_seed_panel(A, &L, seed);
+        hud_breadcrumb(A, &L);
+        hud_toggles(A, &L);
         hud_progress(A, &L);
         hud_status(A, &L);
         {
             /* toasts stack in the free view between the side panels, from below the seed panel down to the progress bar:
                never over the inspector or the seed (F21). A narrow free view (1280x720: 552 px) shows them as a
                one-line ticker at the bottom of that area instead of cards that would cover the subject just opened */
-            const float x0 = A->show_left_panel ? L.left_x + L.left_w : 0.0f;
-            const float x1 = pn_inspector_shown(A) ? L.insp_x : L.W;
+            pn_layout LR;                                       /* the revealed places, as the seed's y: a toast issued */
+            pn_layout_revealed(A, &LR);                         /* during the reveal keeps one style (card or ticker) */
+            const float x0 = A->show_left_panel ? LR.left_x + LR.left_w : 0.0f;
+            const float x1 = pn_inspector_shown(A) ? LR.insp_x : LR.W;
             const float y1 = L.bottom - L.row_h - 2.0f * L.pad - roundf(10.0f * L.s);
             float y0 = seed[2] > 0.0f ? seed[1] + seed[3] + L.m : L.top;
             if (y1 - y0 < roundf(60.0f * L.s)) y0 = y1 - roundf(60.0f * L.s);   /* the seed's height rule leaves >= 72 px */
@@ -1666,8 +1678,12 @@ void panels_help(app *A)
     if (drawn_frame == A->frame) return;                  /* at most once per frame */
     drawn_frame = A->frame;
     pn_layout_get(A, &L);
-    w = minf_(roundf(940.0f * L.s), L.W - roundf(40.0f * L.s));
-    h = minf_(roundf(860.0f * L.s), L.H - roundf(40.0f * L.s));
+    /* at most 1200 x 1020 px at 96 dpi, 15 px from the window's edges: the tallest tab (Colours: about 956 px in the
+       clusters layout, 974 px in the wheel layout at this width) fits a 1920x1080 client area and a maximized window on
+       a 1080p monitor (about 1017 px tall, 987 px of dialog); at 940 x 860 its last sections were hidden. Smaller
+       windows (the default window is 80 % of the monitor) scroll the tab. */
+    w = minf_(roundf(1200.0f * L.s), L.W - roundf(30.0f * L.s));
+    h = minf_(roundf(1020.0f * L.s), L.H - roundf(30.0f * L.s));
     if (!ui_modal_begin(ui, "help", "Help \xC2\xB7 Multi-Galois Field Explorer", w, h)) { A->show_help = false; return; }
     {
         float bw[2];
@@ -1821,11 +1837,12 @@ void panels_help(app *A)
         pn_status_row(ui, PN_CONVENTION, "Word hits are experimental search results, never evidence of an intended message by "
                                          "themselves. Numerology is labelled interpretive (SPEC 7.5).", true);
         pn_status_row(ui, PN_OBSERVED, "Most general 5\xC3\x97" "5 loops pass through two bounce points (8 of 13 observed, SPEC 6).", true);
+        /* the key to the status labels, on the tab that uses them (on every tab it cost the Colours tab its fit) */
+        pn_row1(ui);
+        ui_spacing(ui, roundf(8.0f * L.s));
+        ui_text_ex(ui, UI_FONT_SMALL, UI_COL_DIM, "Status labels: [PROVEN] proof or standard theorem \xC2\xB7 [VERIFIED] checked "
+                                                  "exhaustively or on large samples \xC2\xB7 [OBSERVED] hypothesis \xC2\xB7 [CITED] literature "
+                                                  "\xC2\xB7 [CONVENTION] a definition of this project");
     }
-    pn_row1(ui);
-    ui_spacing(ui, roundf(8.0f * L.s));
-    ui_text_ex(ui, UI_FONT_SMALL, UI_COL_DIM, "Status labels: [PROVEN] proof or standard theorem \xC2\xB7 [VERIFIED] checked "
-                                              "exhaustively or on large samples \xC2\xB7 [OBSERVED] hypothesis \xC2\xB7 [CITED] literature "
-                                              "\xC2\xB7 [CONVENTION] a definition of this project");
     ui_modal_end(ui);
 }
