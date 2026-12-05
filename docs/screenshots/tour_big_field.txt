@@ -1,0 +1,27 @@
+# README screenshots, part 2 (run from the project root):
+#   bin\mgfe.exe --hidden --script @docs\screenshots\tour_big_field.txt
+# GF(3301^40) with the research mapping Spread (Settings > Advanced: element mapping): the estimate dialog (galaxy
+# batches on the CPU and a sample of 1,024 solar systems put the estimate above the 3-second threshold), then the galaxy
+# with the default settings (auto device, a sample of 64). Render size 1920 x 1080.
+size 1920 1080
+text E8 B5 FC C2
+enc hex
+map spread
+explode
+frames 300
+field 3301 40
+frames 420
+set device cpu
+set sample 1024
+galaxy GF(3301^40)
+frames 10
+shot docs/screenshots/08_estimate.png
+key Escape
+frames 5
+set device auto
+set sample 64
+galaxy GF(3301^40)
+wait
+frames 420
+shot docs/screenshots/09_big_field.png
+quit

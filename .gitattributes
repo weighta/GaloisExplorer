@@ -1,0 +1,4 @@
+# Normalise text files; batch files keep CRLF (cmd.exe labels and goto can misbehave with LF-only lines)
+* text=auto
+*.bat text eol=crlf
+*.png binary

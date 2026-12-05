@@ -1,0 +1,17 @@
+# Build outputs (build.bat writes the binaries to bin\ and the objects to build\)
+/bin/
+/build/
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+
+# Local test copies of the program
+/test_build*/
+
+# Editors and Windows
+.vs/
+*.user
+Thumbs.db
+desktop.ini

@@ -1,0 +1,103 @@
+# README screenshots, part 1 (run from the project root):
+#   bin\mgfe.exe --hidden --script @docs\screenshots\tour_main.txt
+# Hidden runs advance the clock 1/60 s per frame, so the pictures are reproducible. Render size 1920 x 1080.
+size 1920 1080
+# Title screen
+frames 90
+text E8 B5 FC C2
+enc hex
+frames 30
+shot docs/screenshots/01_title.png
+# Universe in the clusters layout (the default), the hover card of GF(2^8), the seed panel at the top left
+explode
+frames 420
+hoveron galaxy GF(2^8)
+frames 12
+shot docs/screenshots/02_universe.png
+hover off
+# The close-up cluster view: from the overview, hold W (each 'key W' holds it down for one frame: 250 frames, about
+# 4 s; it ends at about cam 0 3039 7235 0 -22.78); the seed panel folded (hide seed)
+hide seed
+key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W
+key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W
+key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W
+key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W
+key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W
+key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W
+key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W
+key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W
+key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W
+key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W;key W
+frames 2
+shot docs/screenshots/12_clusters_close.png
+# The colour wheel (key L, Settings > Galaxy layout, or the script command layout): the camera flies to its overview
+layout wheel
+frames 300
+shot docs/screenshots/11_wheel.png
+layout clusters
+frames 240
+show seed
+# Galaxy GF(2^8): 30 solar systems
+galaxy GF(2^8)
+wait
+frames 420
+shot docs/screenshots/03_galaxy.png
+# Solar system 0x11B: a ring of 1,380 planets
+solar 0x11B
+wait
+frames 420
+shot docs/screenshots/04_ring.png
+# Planet 46, the symmetric copy of the start, with the Planet tab
+planet 46
+tab planet
+frames 180
+shot docs/screenshots/05_planet.png
+# Solar system 0x171: blocked after 363 rounds, the dead planet selected
+solar 0x171
+wait
+frames 420
+select planet 363
+tab planet
+frames 30
+shot docs/screenshots/06_blocked.png
+# Solar system 0x1F9: the word TEASE in the DET stream (hit 2 of 7) and its gold path
+solar 0x1F9
+wait
+frames 420
+word det 2
+frames 240
+shot docs/screenshots/07_word_path.png
+# Help overlay, colour legend
+helptab colours
+frames 10
+shot docs/screenshots/10_help.png
+hide help
+# Live row editing in a solar system: R focuses the row field, the draft E8 B5 FC C3 shows in amber
+solar 0x11B
+wait
+tab overview
+frames 240
+key R
+frames 2
+key Backspace
+type 3
+frames 5
+shot docs/screenshots/13_row_edit.png
+key Escape
+frames 30
+# The row 1,0 (encoding auto: numbers), applied live, then GF(97^2): the identity is a fixed point (a ring of 1 planet)
+enc auto
+row 1,0
+wait
+galaxy GF(97^2)
+wait
+solar 0
+wait
+frames 60
+planet 0
+frames 30
+tab planet
+show notes
+frames 10
+shot docs/screenshots/14_fixed_point.png
+quit

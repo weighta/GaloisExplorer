@@ -1,0 +1,121 @@
+/* gf.h - finite field GF(p^k) arithmetic. See docs/SPEC.md section 1.
+ *
+ * Element storage: an element is an array of F->w limbs (gf_limb = uint32_t).
+ *   GF_PRIME (k == 1)            : w = 1, a[0] = residue in [0, p)
+ *   GF_TABLE (k >= 2, q <= 2^20) : w = 1, a[0] = canonical integer in [0, q)
+ *   GF_POLY  (otherwise)         : w = k, a[i] = coefficient of x^i, 0 <= a[i] < p
+ * Canonical integer of an element = sum a_i p^i (constant term = lowest base-p digit). SPEC 1.3.
+ *
+ * Thread safety: a gf_field is read-only after gf_init, so any number of threads may use it concurrently.
+ * All element functions allow the output to alias any input.
+ */
+#ifndef GF_H
+#define GF_H
+
+#include "gfx_common.h"
+
+typedef enum { GF_PRIME = 0, GF_TABLE = 1, GF_POLY = 2 } gf_kind;
+
+typedef struct gf_field {
+    uint32_t p;                    /* characteristic (prime), 2 <= p < 2^32 */
+    uint32_t k;                    /* extension degree, 1 <= k <= GF_MAX_K */
+    gf_kind  kind;
+    uint32_t w;                    /* limbs per element */
+    uint64_t q;                    /* p^k if it fits in 64 bits, else 0 */
+    double   log2q;                /* k * log2(p) */
+    uint32_t irr[GF_MAX_K + 1];    /* modulus coefficients, irr[k] == 1. For k == 1: irr = {0, 1} ("x"). */
+
+    /* GF_TABLE only (NULL otherwise) */
+    uint32_t *exp_tab;             /* exp_tab[i] = g^i for i in [0, 2(q-1)), doubled so log sums need no modulo */
+    uint32_t *log_tab;             /* log_tab[a] = i with g^i = a for a in [1, q); log_tab[0] = UINT32_MAX */
+    uint32_t *zech_tab;            /* p > 2: zech_tab[i] = log(1 + g^i) or UINT32_MAX when 1 + g^i == 0 */
+    uint32_t gen;                  /* the primitive element g used for the tables (canonical integer) */
+
+    /* GF_TABLE and GF_PRIME with p <= GF_PRIME_TABLE_MAX: inverse table (inv_tab[0] = 0), else NULL */
+    uint32_t *inv_tab;
+
+    /* GF_POLY helpers (implementation-defined, may be NULL) */
+    void *poly_ctx;
+} gf_field;
+
+/* Build the field. irr: k+1 coefficients, monic (irr[k] == 1), constant first; may be NULL only when k == 1.
+ * Verifies p prime (GFX_ERR_NOT_PRIME), irr monic irreducible of degree k (GFX_ERR_REDUCIBLE),
+ * k <= GF_MAX_K and p < 2^32 (GFX_ERR_RANGE). Allocates tables as needed (GFX_ERR_NOMEM).
+ * On failure the struct is left freeable (gf_free is safe). */
+int  gf_init(gf_field *F, uint32_t p, uint32_t k, const uint32_t *irr);
+void gf_free(gf_field *F);
+
+/* --- element basics --- */
+void gf_set_zero(const gf_field *F, gf_limb *r);
+void gf_set_one(const gf_field *F, gf_limb *r);
+bool gf_is_zero(const gf_field *F, const gf_limb *a);
+bool gf_is_one(const gf_field *F, const gf_limb *a);
+bool gf_equal(const gf_field *F, const gf_limb *a, const gf_limb *b);
+void gf_copy(const gf_field *F, gf_limb *r, const gf_limb *a);
+
+/* --- arithmetic --- */
+void gf_add(const gf_field *F, gf_limb *r, const gf_limb *a, const gf_limb *b);
+void gf_sub(const gf_field *F, gf_limb *r, const gf_limb *a, const gf_limb *b);
+void gf_neg(const gf_field *F, gf_limb *r, const gf_limb *a);
+void gf_mul(const gf_field *F, gf_limb *r, const gf_limb *a, const gf_limb *b);
+void gf_sqr(const gf_field *F, gf_limb *r, const gf_limb *a);
+/* r = a^-1. Returns false and sets r = 0 when a == 0. */
+bool gf_inv(const gf_field *F, gf_limb *r, const gf_limb *a);
+/* r = a^e, exponent given as little-endian 64-bit words (e_words >= 1). 0^0 = 1. */
+void gf_pow(const gf_field *F, gf_limb *r, const gf_limb *a, const uint64_t *e, uint32_t e_words);
+void gf_pow_u64(const gf_field *F, gf_limb *r, const gf_limb *a, uint64_t e);
+/* r = a^p (Frobenius). */
+void gf_frobenius(const gf_field *F, gf_limb *r, const gf_limb *a);
+
+/* --- conversions (SPEC 1.3) --- */
+/* r = element with canonical integer v mod q (if q == 0, i.e. q >= 2^64, then v itself). */
+void gf_from_u64(const gf_field *F, gf_limb *r, uint64_t v);
+/* canonical integer if it fits in 64 bits (returns true), else false */
+bool gf_to_u64(const gf_field *F, const gf_limb *a, uint64_t *v);
+void gf_to_digits(const gf_field *F, const gf_limb *a, uint32_t *digits /* k entries */);
+void gf_from_digits(const gf_field *F, gf_limb *r, const uint32_t *digits /* k entries, each < p */);
+/* canonical integer mod m (m >= 1), by Horner's rule over the base-p digits: no big integers. */
+uint32_t gf_canon_mod(const gf_field *F, const gf_limb *a, uint32_t m);
+/* stable 64-bit hash of an element (same element -> same hash, across runs) */
+uint64_t gf_hash(const gf_field *F, const gf_limb *a);
+/* Text form. style 0: decimal canonical integer if < 2^64, else "[a0,a1,...]_p" digit list;
+ * style 1: hex "0x.." (p == 2 or fits in 64 bits) else as style 0; style 2: polynomial "x^2 + 2x + 1".
+ * Always NUL-terminates; returns the length written (truncated if buf too small). */
+int gf_format(const gf_field *F, const gf_limb *a, char *buf, size_t n, int style);
+
+/* --- structure --- */
+/* least d dividing k with a^(p^d) == a (degree of the subfield generated by a); 1 for 0 and 1. SPEC 1.8 */
+uint32_t gf_subfield_degree(const gf_field *F, const gf_limb *a);
+/* multiplicative order of a != 0 when q-1 < 2^64 (uses gfx_factor_u64); returns 0 if unknown or a == 0 */
+uint64_t gf_mult_order(const gf_field *F, const gf_limb *a);
+
+/* --- fast paths for single-limb fields (kind != GF_POLY). Inline for the hot loops. --- */
+uint32_t gf1_add_slow(const gf_field *F, uint32_t a, uint32_t b);   /* p > 2 GF_TABLE addition (Zech) */
+uint32_t gf1_neg_slow(const gf_field *F, uint32_t a);
+uint32_t gf1_inv_slow(const gf_field *F, uint32_t a);               /* prime fields without table */
+
+static inline uint32_t gf1_mul(const gf_field *F, uint32_t a, uint32_t b) {
+    if (F->kind == GF_TABLE) {
+        if (a == 0 || b == 0) return 0;
+        return F->exp_tab[F->log_tab[a] + F->log_tab[b]];
+    }
+    return (uint32_t)(((uint64_t)a * b) % F->p);
+}
+static inline uint32_t gf1_add(const gf_field *F, uint32_t a, uint32_t b) {
+    if (F->p == 2) return a ^ b;
+    if (F->kind == GF_PRIME) { uint64_t s = (uint64_t)a + b; return (uint32_t)(s >= F->p ? s - F->p : s); }
+    return gf1_add_slow(F, a, b);
+}
+static inline uint32_t gf1_neg(const gf_field *F, uint32_t a) {
+    if (F->p == 2 || a == 0) return a;
+    if (F->kind == GF_PRIME) return F->p - a;
+    return gf1_neg_slow(F, a);
+}
+static inline uint32_t gf1_sub(const gf_field *F, uint32_t a, uint32_t b) { return gf1_add(F, a, gf1_neg(F, b)); }
+static inline uint32_t gf1_inv(const gf_field *F, uint32_t a) {
+    if (a == 0) return 0;
+    if (F->inv_tab) return F->inv_tab[a];
+    return gf1_inv_slow(F, a);
+}
+
+#endif
